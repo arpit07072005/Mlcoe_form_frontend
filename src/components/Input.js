@@ -4,10 +4,10 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import ReCAPTCHA from 'react-google-recaptcha';
-
 const Input = ({handleevent}) => {
   const [errors, setErrors] = useState({});
   const navigate = useNavigate();
+  const [team, setTeam] = useState('');
   const [name, setName] = useState('');
   const [branch, setBranch] = useState('');
   const [univRoll, setUnivRoll] = useState('');
@@ -19,6 +19,8 @@ const Input = ({handleevent}) => {
  const [captchaSize, setCaptchaSize] = useState('normal');
  const[domain,setDomain]=useState("")
 const [captchaToken, setCaptchaToken] = useState('');
+const [membersecond , setMembersecond]=useState(false);
+const [teamData, setTeamData] = useState([]);
     
 // const handleCaptcha = async(token) => {
 //     setCaptchaToken(token);
@@ -30,6 +32,7 @@ const [captchaToken, setCaptchaToken] = useState('');
 //   };
   const regexPatterns = {
     name: /^[A-Za-z\s]{3,30}$/, 
+    team: /^[A-Za-z\s]{3,30}$/, 
     branch: /^[A-Za-z\s]+$/,
     email: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
     mobile: /^[0-9]{10}$/, 
@@ -74,13 +77,11 @@ const [captchaToken, setCaptchaToken] = useState('');
 };
 
 
-  const handleClick = async(e) => {
-    
+const handleClick = async(e) => {   
     e.preventDefault();
-
       if (
       !name || !branch || !univRoll || !gender || !scholarType ||
-      !studentNumber || !email || !mobile ||!domain
+      !studentNumber || !email || !mobile ||!domain ||!team
     ) {
       toast.error("Please fill all the required fields.");
       return;
@@ -89,11 +90,6 @@ const [captchaToken, setCaptchaToken] = useState('');
   toast.error("Student number must match the number in email ID.");
   return;
     }
-
-    handleevent(email);
-
-
-    // Final check before adding
     if (Object.keys(errors).length === 0) {
       const formData = {
         fullName:name,
@@ -106,8 +102,89 @@ const [captchaToken, setCaptchaToken] = useState('');
         mobileNumber:mobile,
         domain:domain
       };
-       await axios.post(`http://98.85.95.189:5000/api/v1/student/register`,
-        formData,
+      setTeamData([formData]);
+      console.log(formData);
+      setName('');
+      setBranch('');
+      setUnivRoll('');
+      setGender('');
+      setScholarType('');
+      setStudentNumber('');
+      setEmail('');
+      setMobile('');
+      setDomain('')
+    }
+    setMembersecond(true);
+  };
+  const handlesubmit= async(e)=>{
+     e.preventDefault();
+      if (
+      !name || !branch || !univRoll || !gender || !scholarType ||
+      !studentNumber || !email || !mobile ||!domain
+    ) {
+      toast.error("Please fill all the required fields.");
+      return;
+    }
+    if (!email.includes(studentNumber)) {
+  toast.error("Student number must match the number in email ID.");
+  return;
+    }
+    handleevent(teamData[0].studentEmail);
+    if (Object.keys(errors).length === 0) {
+      const formData = {
+        fullName:name,
+        branch:branch,
+        rollNumber:univRoll,
+        gender:gender,
+        scholar:scholarType,
+        studentNumber:studentNumber,
+        studentEmail:email,
+        mobileNumber:mobile,
+        domain:domain
+      };
+      try {
+  await axios.post("http://localhost:5056/api/v1/student/register",     {
+    mem1Name: teamData[0].fullName,
+    mem1StudentNumber: teamData[0].studentNumber,
+    mem1RollNumber: teamData[0].rollNumber,
+    mem1Gender: teamData[0].gender,
+    mem1MobileNumber: teamData[0].mobileNumber,
+    mem1StudentEmail: teamData[0].studentEmail,
+    mem1Branch: teamData[0].branch,
+    mem1Scholar: teamData[0].scholar,
+    mem2Name: name,
+    mem2StudentNumber: studentNumber,
+    mem2RollNumber: univRoll,
+    mem2Gender: gender,
+    mem2MobileNumber: mobile,
+    mem2StudentEmail: email,
+    mem2Branch: branch,
+    mem2Scholar: scholarType,
+    tname: team
+  }, { withCredentials: true });
+} catch (err) {
+  console.error("Error:", err.response?.data || err.message);
+}
+       await axios.post(`http://localhost:5056/api/v1/student/register`,
+        {
+    mem1Name: teamData[0].fullName,
+    mem1StudentNumber: teamData[0].studentNumber,
+    mem1RollNumber: teamData[0].rollNumber,
+    mem1Gender: teamData[0].gender,
+    mem1MobileNumber: teamData[0].mobileNumber,
+    mem1StudentEmail: teamData[0].studentEmail,
+    mem1Branch: teamData[0].branch,
+    mem1Scholar: teamData[0].scholar,
+    mem2Name: name,
+    mem2StudentNumber: studentNumber,
+    mem2RollNumber: univRoll,
+    mem2Gender: gender,
+    mem2MobileNumber: mobile,
+    mem2StudentEmail: email,
+    mem2Branch: branch,
+    mem2Scholar: scholarType,
+    tname: team
+  },
         { withCredentials: true } 
       );
        toast.success("Form submitted successfully! 🎉");
@@ -122,12 +199,26 @@ const [captchaToken, setCaptchaToken] = useState('');
       setMobile('');
       setDomain('')
     }
-  };
-
+  }
   return (
-    <div className="inputcontainer">
+    <div className="inputcontainer">   
+      {membersecond ? <h1 className='heading'>Second Member Details</h1> :<h1 className='heading'>Team Leader Details</h1>}
       <form>
-        <div className="name">
+        <div className="teamname">
+          <label htmlFor="team"> Team Name</label>
+          <input
+            type="text"
+            id="team"
+            name="team"
+             readOnly={membersecond}
+            value={team}
+            onChange={(e) => setTeam(e.target.value)}
+            onBlur={(e) => validateField("team", e.target.value)}
+            required
+          />
+          {errors.name && <small className="error">{errors.name}</small>}
+        </div>
+      <div className="name">
           <label htmlFor="name">Name</label>
           <input
             type="text"
@@ -277,15 +368,19 @@ const [captchaToken, setCaptchaToken] = useState('');
         </div>
        
         
-       
-        <button
+       {membersecond ? <button
+          onClick={handlesubmit}
+          type="submit"
+          className="verifybtn input"
+          disabled={Object.keys(errors).length > 0}
+        > Submit
+        </button> : <button
           onClick={handleClick}
           type="submit"
           className="verifybtn input"
           disabled={Object.keys(errors).length > 0}
-        >
-          Verify
-        </button>
+        > Next
+        </button> }
       </form>
     </div>
   );

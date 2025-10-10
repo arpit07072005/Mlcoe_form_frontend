@@ -41,7 +41,7 @@ function App() {
           <img src="./bottom-left-ball2.png" alt="" height="100%" width="100%" />
         </div>
       </div>
-      <h1>Trained & Tuned'25</h1>
+      <h1>The Convolute'25</h1>
       <Routes>
       <Route path ="/" element={<Input  handleevent={handleevent}/>}/>
        <Route path ="/Verify" element={ <Verification useremail={useremail} />}/>
